@@ -1,0 +1,40 @@
+## @file
+#  Program MSR_TURBO_RATIO_LIMIT on every logical CPU before the OS starts.
+#
+#  Copyright (c) 2026, d3vl0pr. All rights reserved.<BR>
+#  SPDX-License-Identifier: BSD-3-Clause
+##
+
+[Defines]
+  INF_VERSION    = 0x00010005
+  BASE_NAME      = TurboRatioLimit
+  FILE_GUID      = ECAB127F-59C4-476C-A407-19CE766B839D
+  MODULE_TYPE    = UEFI_DRIVER
+  VERSION_STRING = 1.0
+  ENTRY_POINT    = TurboRatioLimitEntry
+
+[Sources]
+  TurboRatioLimit.c
+  TurboRatioTable.c
+  TurboRatioTable.h
+
+[Packages]
+  MdePkg/MdePkg.dec
+  OpenCorePkg/OpenCorePkg.dec
+
+[LibraryClasses]
+  BaseLib
+  BaseMemoryLib
+  DebugLib
+  OcBootManagementLib
+  OcFlexArrayLib
+  PrintLib
+  SynchronizationLib
+  UefiBootServicesTableLib
+  UefiDriverEntryPoint
+  UefiRuntimeServicesTableLib
+
+[Protocols]
+  gEfiCpuArchProtocolGuid      ## CONSUMES
+  gEfiLoadedImageProtocolGuid  ## CONSUMES
+  gEfiMpServiceProtocolGuid    ## CONSUMES
