@@ -24,6 +24,7 @@ AppleALC and AMFIPass, and blanking the SMBIOS.)
 - [What works](#what-works)
 - [What doesn't work](#what-doesnt-work)
 - [Highlights](#highlights)
+- [Benchmarks](#benchmarks)
 - [Install](#install)
 - [Updating macOS](#updating-macos)
 - [Troubleshooting](#troubleshooting)
@@ -140,6 +141,16 @@ board, so only do this if you understand iSetupCfg.
 | 7-Zip benchmark (Linux live USB), all threads | 66,164 |
 | 7-Zip benchmark (Linux live USB), one thread | 7,576 |
 
+## Benchmarks
+
+Geekbench 7.1.0 on macOS 26.7.3 (25G342), SMBIOS MacPro7,1.
+
+| Test | Score | Details |
+|---|---:|---|
+| CPU, single-core | 1624 | [geekbench-cpu.md](docs/benchmarks/geekbench-cpu.md) · [result](https://browser.geekbench.com/v7/cpu/1044475) |
+| CPU, multi-core | 6952 | [geekbench-cpu.md](docs/benchmarks/geekbench-cpu.md) · [result](https://browser.geekbench.com/v7/cpu/1044475) |
+| GPU, Metal (Intel UHD Graphics 630) | 5197 | [geekbench-gpu.md](docs/benchmarks/geekbench-gpu.md) · [result](https://browser.geekbench.com/v7/gpu/478489) |
+
 ## Install
 
 ### 1. Generate your own SMBIOS
@@ -252,6 +263,7 @@ src/
 ├── turbo/src/            TurboRatioLimit driver source, host test and README
 ├── bios/                 decode_setup.py (decode a dumped Setup variable) and isetupcfg/make_tuned.py
 └── collect-nuc9.sh       hardware data collector for an Ubuntu live USB
+docs/benchmarks/          Geekbench CPU and GPU results (.md summary, sanitized saved page)
 THIRD_PARTY.md            every bundled binary: version, license, source
 LICENSES/                 upstream license texts for the bundled components
 LICENSE                   BSD-3-Clause, for this repository's own work
