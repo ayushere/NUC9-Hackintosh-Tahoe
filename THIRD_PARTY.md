@@ -1,7 +1,7 @@
 # Third-party components
 
-Everything in `EFI/` except `config.plist`, `UTBMap.kext`, `SSDT-GPRW.aml` and
-`TurboRatioLimit.efi` was written by someone else and is redistributed
+Everything in `EFI/` except `config.plist`, `UTBMap.kext`, `SSDT-GPRW.aml`,
+`TurboRatioLimit.efi` and `IntelBtReset.efi` was written by someone else and is redistributed
 unmodified. Versions are read from each bundle's `Info.plist`. Each component
 keeps its own license; this repository's BSD-3-Clause `LICENSE` does not apply
 to them. The upstream license texts are in [`LICENSES/`](LICENSES).
@@ -48,6 +48,7 @@ release instead.
 |---|---|---|
 | `OC/Drivers/apfs_aligned.efi` | Apple's APFS UEFI driver with aligned sections, byte-identical to the copy in [OpenCore Legacy Patcher](https://github.com/dortania/OpenCore-Legacy-Patcher) `payloads/Drivers/apfs_aligned.efi` | Apple proprietary. Redistributed as OCLP does; it is not covered by this repository's license |
 | `OC/Drivers/TurboRatioLimit.efi` | This repository, built from `src/turbo/src` | BSD-3-Clause |
+| `OC/Drivers/IntelBtReset.efi` | This repository, built from `src/btreset/src` | BSD-3-Clause |
 
 ## ACPI tables (`EFI/OC/ACPI`)
 

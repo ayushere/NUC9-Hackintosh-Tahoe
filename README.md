@@ -51,7 +51,7 @@ AppleALC and AMFIPass, and blanking the SMBIOS.)
 ## What works
 
 - **Wi-Fi and AirDrop** on the AX200, with [ForbiddenItlwm](https://github.com/retropineaple/ForbiddenItlwm) 0.7.0-beta.1. No root patches, so the system volume stays sealed.
-- **Bluetooth** (IntelBluetoothFirmware + BlueToolFixup, with BTLEAdvFixup and `-btleadv` for the AirDrop/BLE fixes).
+- **Bluetooth** (IntelBluetoothFirmware + BlueToolFixup, with BTLEAdvFixup and `-btleadv` for the AirDrop/BLE fixes), plus IntelBtReset.efi so it comes back after every restart.
 - **Both Ethernet ports**: I219-LM and I210.
 - **USB**: a 14-port map in `UTBMap.kext` (8 USB 2 + 6 USB 3 on the PCH controller), inside the 15-port limit.
 - **iGPU over HDMI**, with Metal acceleration. The dynamic VRAM cap is raised to 4095 MB (`framebuffer-unifiedmem`).
@@ -97,6 +97,31 @@ macOS. The VR current limits (ICCMax) cut in first, and macOS rarely keeps four
 or fewer cores awake. It is included as a reference for MSR work in OpenCore.
 **Its ratio table is for the i9-9980HK. On any other CPU, set its `Enabled` to
 `false` in `UEFI > Drivers` before booting.**
+
+### IntelBtReset.efi: Bluetooth that survives a restart
+
+The AX200 keeps its Bluetooth firmware from the last session, on this NUC9
+even through a full Shut Down (the board keeps USB standby power). Sometimes
+the controller then stops answering, bluetoothd gives up ("Third Party USB
+Bluetooth dongle failed initialization"), latches
+`bluetoothExternalDongleFailed`, and Bluetooth stays off until the next lucky
+boot. Restarting bluetoothd or clearing NVRAM in macOS doesn't help.
+
+This driver ([source and README](src/btreset), BSD-3-Clause) runs before macOS:
+
+- it asks `8087:0029` for its Intel Read Version over USB. A controller left
+  scanning floods LE advertising reports first, so it reads up to 64 packets;
+- if the controller is in operational firmware (`fw 0x23`), silent, or
+  scanning, it sends the Intel Reset (`0xFC01`, the parameters of Linux
+  `btintel_reset_to_bootloader`). The controller re-enumerates in its
+  bootloader (`fw 0x06`), and IntelBluetoothFirmware loads it fresh, exactly
+  as after a true power-off;
+- every USB transfer has a timeout, it resets at most once per boot, and it
+  publishes what it saw and did in the volatile NVRAM variable
+  `IntelBtResetStatus`. The `probe` argument only reports.
+
+Measured on the first boot in reset mode:
+`hw 37/14 fw 0x23, reset sent - Success; after reset: hw 37/14 fw 0x06, ok`.
 
 ### SSDT-GPRW: blocks one wake source, not all of them
 
@@ -188,6 +213,8 @@ There is no CFG Lock option on this BIOS. `AppleXcpmCfgLock` handles it.
 
 ### 3. Adjust what is specific to this machine
 
+- **IntelBtReset.efi** only acts on USB `8087:0029` (AX200). With any other
+  Bluetooth card it does nothing; you can remove it.
 - **TurboRatioLimit.efi** is enabled with `ratios=50,50,50,50,46,45,44,42 eet=0 c1e=0 ring=pin`.
   The ratio table is for the i9-9980HK. On any other CPU, set its entry in
   `UEFI > Drivers` to `Enabled = false`. It gives no measurable gain in macOS
@@ -240,7 +267,7 @@ also a good habit. Keep the USB stick EFI ready as a fallback.
 
 | Problem | Fix |
 |---|---|
-| Bluetooth fails after a warm restart | Shut down fully and power on again (cold boot). The AX200's Bluetooth sometimes doesn't come back after a restart; a cold boot fixes it. This is not caused by the EFI. |
+| Bluetooth fails after a restart | Fixed by [IntelBtReset.efi](#intelbtresetefi-bluetooth-that-survives-a-restart). Check `nvram CA17EF25-B22C-4577-B035-795382244719:IntelBtResetStatus`: it should end in `fw 0x06, ok`. |
 | I need the boot picker (Recovery, another disk, Reset NVRAM) | Hold **Option** (Alt) at power-on. In the picker, press **Space** to show Recovery and the tools. |
 | Verbose boot for debugging | In the picker, select the macOS entry and press **Cmd+V**. |
 | Wi-Fi missing after an update | The new build is probably not supported yet. Check the ForbiddenItlwm releases. |
@@ -253,14 +280,15 @@ EFI/                      the EFI, ready to copy (fill in your SMBIOS first)
 ├── BOOT/BOOTx64.efi
 └── OC/
     ├── ACPI/             9 SSDTs
-    ├── Drivers/          OpenRuntime, ResetNvramEntry, apfs_aligned, TurboRatioLimit
+    ├── Drivers/          OpenRuntime, IntelBtReset, ResetNvramEntry, apfs_aligned, TurboRatioLimit
     ├── Kexts/            15 kexts
     ├── OpenCore.efi
     └── config.plist
 src/
-├── NEW-EFI-src/          build_config.py and build_stage1–9.py: every change, with the reason
+├── NEW-EFI-src/          build_config.py and build_stage1–10.py: every change, with the reason
 ├── ssdt/                 decompiled .dsl for every SSDT in EFI/OC/ACPI
 ├── turbo/src/            TurboRatioLimit driver source, host test and README
+├── btreset/              IntelBtReset driver source, host test, macOS probe tool and README
 ├── bios/                 decode_setup.py (decode a dumped Setup variable) and isetupcfg/make_tuned.py
 └── collect-nuc9.sh       hardware data collector for an Ubuntu live USB
 docs/benchmarks/          Geekbench CPU and GPU results (.md summary, sanitized saved page)
